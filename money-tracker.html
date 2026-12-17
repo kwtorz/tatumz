@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>บันทึกรายรับรายจ่าย</title>
+<meta name="claude:search" content="แอปบันทึกรายรับรายจ่ายรายวันสำหรับมือถือ แยกเงินสดและบัตรเครดิตหลายใบ แนบรูปใบเสร็จได้ เก็บชื่อบัตร เลขท้าย 4 ตัว และวันครบกำหนดชำระ แตะปุ่มบวกเพื่อเพิ่มรายการ เลือกหมวดหมู่ ดูยอดคงเหลือและสรุปรายเดือน ข้อมูลเก็บในเครื่อง ดีไซน์โทนน้ำเงินกรมท่า ใช้งานคล้ายสมุดบัญชีหรือแอปจดค่าใช้จ่าย">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="เงินฝากตาตั้ม">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#FFF1F6;--card:#fff;--ink:#4A3550;--mute:#9A8AA3;--line:#F6D8E5;--inc:#22977D;--exp:#E0486F;--btn:#D6457A;--btn-ink:#fff;--chip:#FFE3EE;--sum:#EADFFF;--ii:#D9F5EA;--ie:#FFE0EA;--shadow:#F0C4D6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#241A30;--card:#30243F;--ink:#FBEFF5;--mute:#BBA8C6;--line:#46345A;--inc:#6EE0BF;--exp:#FF8FAE;--btn:#FF8FB8;--btn-ink:#3A1530;--chip:#3F2F54;--sum:#46366A;--ii:#1F4A44;--ie:#5A2B45;--shadow:#1A1224;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#241A30;--card:#30243F;--ink:#FBEFF5;--mute:#BBA8C6;--line:#46345A;--inc:#6EE0BF;--exp:#FF8FAE;--btn:#FF8FB8;--btn-ink:#3A1530;--chip:#3F2F54;--sum:#46366A;--ii:#1F4A44;--ie:#5A2B45;--shadow:#1A1224;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Mali","Noto Sans Thai",-apple-system,sans-serif;font-size:16px;line-height:1.5}
+main{max-width:520px;margin:0 auto;padding:14px 16px 40px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;transition:transform .08s}
+button:active{transform:translateY(2px) scale(.98)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--btn);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.ttl{margin:4px 4px 10px;font-size:24px;font-weight:700;letter-spacing:.2px}
+.ttl span{display:inline-block;transform:rotate(-8deg)}
+.months{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.months button{width:44px;height:44px;border-radius:50%;background:var(--card);border:2px solid var(--line);box-shadow:0 3px 0 var(--shadow);font-size:22px;line-height:1}
+.months span{font-weight:600;font-size:18px;background:var(--chip);padding:4px 18px;border-radius:20px}
+.filters{display:flex;gap:8px;overflow-x:auto;margin:18px 0 12px;padding:2px 2px 6px}
+.filters button,.pays button{flex:none;white-space:nowrap;padding:8px 16px;border-radius:20px;background:var(--card);border:2px solid var(--line);font-size:15px;font-weight:500}
+.filters button.on,.pays button.on{background:var(--btn);border-color:var(--btn);color:var(--btn-ink);box-shadow:0 3px 0 var(--shadow)}
+.pays{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding:2px}
+.filters button.plus,.pays button.plus{background:none;border:2px dashed var(--mute);color:var(--mute)}
+.sel{width:100%;height:46px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:500 16px "Mali","Noto Sans Thai",sans-serif;padding:0 14px;margin-bottom:12px}
+.sum{position:relative;overflow:hidden;background:var(--sum);border-radius:28px;padding:20px;border:2px solid var(--line);box-shadow:0 5px 0 var(--shadow)}
+.sum::before,.sum::after{content:"";position:absolute;border-radius:50%;opacity:.55;pointer-events:none}
+.sum::before{width:120px;height:120px;right:-34px;top:-40px;background:#FFC8DC}
+.sum::after{width:70px;height:70px;right:50px;top:50px;background:#FFF0B8}
+.sum>*{position:relative}
+.sum small{color:var(--mute);display:block;font-weight:500}
+.mood{position:absolute;right:16px;top:14px;font-size:38px;line-height:1}
+.bal{font-size:42px;font-weight:700;line-height:1.2;margin:2px 0 14px}
+.bar{height:12px;border-radius:6px;background:var(--exp);overflow:hidden;margin-bottom:14px;border:2px solid var(--card)}
+.bar i{display:block;height:100%;background:var(--inc);width:0;transition:width .3s;border-radius:6px}
+.io{display:flex;gap:10px}
+.io>div{flex:1;background:var(--card);border-radius:18px;padding:8px 12px}
+.io b{font-size:19px;display:block}
+.inc{color:var(--inc)}.exp{color:var(--exp)}
+.split{color:var(--mute);font-size:14px;margin-top:10px;font-weight:500}
+.day{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;font-weight:500;margin:22px 6px 8px}
+.list{background:var(--card);border-radius:22px;border:2px solid var(--line);box-shadow:0 4px 0 var(--shadow);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:2px dotted var(--line)}
+.row:first-child{border-top:0}
+.ico{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:22px}
+.ico.i{background:var(--ii)}.ico.e{background:var(--ie)}
+.mid{flex:1;min-width:0}
+.mid div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.mid small{color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amt{font-weight:700}
+.del{color:var(--mute);font-size:13px;padding:8px 8px;border-radius:12px}
+.del.arm{background:var(--exp);color:#fff}
+.empty{text-align:center;color:var(--mute);padding:40px 16px}
+.empty .big{font-size:56px;line-height:1.2}
+.fab{display:block;width:100%;height:56px;margin:0 0 14px;border-radius:28px;background:var(--btn);color:var(--btn-ink);font-weight:700;font-size:18px;border:3px solid var(--card);box-shadow:0 5px 0 var(--shadow)}
+.back{position:fixed;inset:0;background:rgba(50,20,50,.5);display:none;z-index:20}
+.back.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--card);border-radius:30px 30px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;transform:translateY(105%);transition:transform .25s;max-height:92%;overflow-y:auto;border:2px solid var(--line);border-bottom:0}
+.sheet::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.sheet.on{transform:none}
+.seg{display:flex;background:var(--chip);border-radius:18px;padding:4px;margin-bottom:12px}
+.seg button{flex:1;height:42px;border-radius:14px;font-weight:600}
+.seg button.on{background:var(--card);box-shadow:0 2px 0 var(--shadow)}
+.seg button.on.e{color:var(--exp)}.seg button.on.i{color:var(--inc)}
+.amount{width:100%;border:0;border-bottom:3px dotted var(--line);background:none;color:var(--ink);font:700 42px "Mali","Noto Sans Thai",sans-serif;padding:4px 0;outline:none;margin-bottom:12px}
+.amount:focus{border-color:var(--btn)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chips button{padding:8px 14px;border-radius:20px;background:var(--chip);font-size:15px;font-weight:500;border:2px solid transparent}
+.chips button.on{background:var(--btn);color:var(--btn-ink);box-shadow:0 3px 0 var(--shadow)}
+.f{display:flex;gap:8px;margin-bottom:14px}
+.f input{flex:1;min-width:0;height:46px;border-radius:16px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:500 16px "Mali","Noto Sans Thai",sans-serif;padding:0 14px}
+.save{width:100%;height:54px;border-radius:27px;background:var(--btn);color:var(--btn-ink);font-weight:700;font-size:18px;box-shadow:0 5px 0 var(--shadow)}
+.err{color:var(--exp);font-size:14px;min-height:20px;margin:-6px 0 4px}
+.photo{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.pbtn{display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:22px;background:var(--chip);font-weight:600;cursor:pointer;border:2px dashed var(--mute)}
+.pv{position:relative;width:56px;height:56px}
+.pv:empty{display:none}
+.pv img{width:56px;height:56px;object-fit:cover;border-radius:14px;border:2px solid var(--line)}
+.pv button{position:absolute;right:-8px;top:-8px;width:26px;height:26px;border-radius:50%;background:var(--exp);color:#fff;font-size:13px;line-height:1}
+.att{width:40px;height:40px;border-radius:12px;flex:none;border:2px solid var(--line);background:var(--chip) center/cover no-repeat;font-size:18px;padding:0}
+.viewer{position:fixed;inset:0;z-index:40;background:rgba(20,10,30,.9);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));color:#fff;font-size:14px}
+.viewer.on{display:flex}
+.viewer img{max-width:100%;max-height:85%;border-radius:16px;object-fit:contain}
+#csheet{z-index:22}
+.crow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-top:2px dotted var(--line)}
+.crow:first-of-type{border-top:0}
+.ctitle{font-weight:700;font-size:20px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<main>
+  <h1 class="ttl"><span>🐈‍⬛</span> เงินฝากตาตั้ม</h1>
+  <div class="months"><button id="prev" aria-label="เดือนก่อนหน้า">‹</button><span id="mlabel"></span><button id="next" aria-label="เดือนถัดไป">›</button></div>
+  <section class="sum">
+    <div class="mood" id="mood">🐈‍⬛</div>
+    <small id="ballabel">คงเหลือเดือนนี้</small>
+    <div class="bal num" id="bal">฿0</div>
+    <div class="bar"><i id="barfill"></i></div>
+    <div class="io">
+      <div><small id="l1">รายรับ</small><b class="inc num" id="tin">฿0</b></div>
+      <div><small id="l2">รายจ่าย</small><b class="exp num" id="tex">฿0</b></div>
+    </div>
+    <div class="split num" id="split"></div>
+  </section>
+  <div class="filters" id="filters"></div>
+  <div id="fselbox"></div>
+  <button class="fab" id="add">+ บันทึกรายการ</button>
+  <div id="days"></div>
+</main>
+
+<div class="back" id="back"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="เพิ่มรายการ">
+  <div class="seg"><button id="tE" class="e on">รายจ่าย</button><button id="tI" class="i">รายรับ</button></div>
+  <div class="pays" id="pays"></div>
+  <div id="paysel"></div>
+  <input class="amount num" id="amount" inputmode="decimal" placeholder="0" autocomplete="off">
+  <div class="chips" id="chips"></div>
+  <div class="f"><input id="note" placeholder="บันทึกเพิ่มเติม (ไม่จำเป็น)" autocomplete="off"><input id="date" type="date"></div>
+  <div class="photo"><label class="pbtn" id="pbtn" for="file">📷 แนบรูป</label><input type="file" id="file" accept="image/*" hidden><div class="pv" id="pv"></div></div>
+  <div class="split" id="hint"></div>
+  <div class="err" id="err"></div>
+  <button class="save" id="save">บันทึก</button>
+</div>
+
+<div class="sheet" id="csheet" role="dialog" aria-label="จัดการบัตรเครดิต">
+  <div class="ctitle">บัตรเครดิตของฉัน</div>
+  <div id="clist"></div>
+  <div class="f" style="margin-top:10px"><input id="cname" placeholder="ชื่อบัตร เช่น KBank Visa" autocomplete="off"></div>
+  <div class="f"><input id="cdue" inputmode="numeric" maxlength="2" placeholder="ครบกำหนดชำระ (วันที่ 1-31)" autocomplete="off"><input id="clast" inputmode="numeric" maxlength="4" placeholder="เลขท้าย 4 ตัว" autocomplete="off"></div>
+  <div class="err" id="cerr"></div>
+  <button class="save" id="cadd">เพิ่มบัตร</button>
+</div>
+
+<div class="viewer" id="viewer"><img id="vimg" alt="รูปที่แนบ"><span>แตะที่ใดก็ได้เพื่อปิด</span></div>
+
+<script>
+const CATS={ci:["ชำระบัตร","คืนเงิน","อื่น ๆ"],e:["อาหาร","เดินทาง","ช้อปปิ้ง","ที่พัก","บิล","สุขภาพ","บันเทิง","ค่าน้ำ","ค่าไฟ","ค่าโทรศัพท์","ค่าอินเตอร์เน็ต","สังสรรค์","ซื้อของออนไลน์","สัตว์เลี้ยง","การศึกษา","ประกันภัย","ออม/ลงทุน","บริจาค","ค่าผ่อนชำระ","อื่น ๆ"],i:["เงินเดือน","ฟรีแลนซ์","โบนัส","ของขวัญ","ค่าคอมมิชชัน","เงินปันผล/ดอกเบี้ย","ขายของ","รายได้จากเช่า","อื่น ๆ"]};
+const KEY="money-tracker-v1";
+let items=[],cards=[],type="e",cat=CATS.e[0],pay="cash",filter="all",month=ym(new Date()),armed=null;
+try{items=JSON.parse(localStorage.getItem(KEY)||"[]")||[]}catch(e){items=[]}
+try{cards=JSON.parse(localStorage.getItem(KEY+"-cards")||"[]")||[]}catch(e){cards=[]}
+function saveCards(){try{localStorage.setItem(KEY+"-cards",JSON.stringify(cards))}catch(e){}}
+const payOf=x=>x.pay||"cash";
+const cardPay=x=>x.type==="i"&&payOf(x)!=="cash";
+function eff(x){
+  if(filter!=="all"&&filter!=="cash")return x.type==="e"?x.amt:-x.amt;
+  if(cardPay(x))return filter==="cash"?-x.amt:0;
+  return x.type==="i"?x.amt:-x.amt;
+}
+function amtHtml(x){
+  const ic=filter!=="all"&&filter!=="cash";
+  if(cardPay(x)&&!ic)return `<span class="amt num ${filter==="cash"?"exp":""}" ${filter==="cash"?"":"style=\"color:var(--mute)\""}>-${fmt(x.amt)}</span>`;
+  return `<span class="amt num ${x.type==="i"?"inc":""}">${x.type==="i"?"+":"-"}${fmt(x.amt)}</span>`;
+}
+const cardLabel=c=>c.name+(c.last4?" ••"+c.last4:"");
+const payName=p=>{if(p==="cash")return"เงินสด";const c=cards.find(c=>String(c.id)===String(p));return c?cardLabel(c):"บัตรที่ลบแล้ว"};
+function dueText(c){
+  if(!c||!c.due)return "";
+  const t=new Date();t.setHours(0,0,0,0);
+  const pick=(y,m)=>new Date(y,m,Math.min(c.due,new Date(y,m+1,0).getDate()));
+  let d=pick(t.getFullYear(),t.getMonth());
+  if(d<t)d=pick(t.getFullYear(),t.getMonth()+1);
+  const n=Math.round((d-t)/864e5);
+  const ds=d.toLocaleDateString("th-TH",{day:"numeric",month:"short"});
+  return n===0?"ครบกำหนดชำระวันนี้":"ครบกำหนดชำระอีก "+n+" วัน ("+ds+")";
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
+function ym(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
+function ymd(d){return ym(d)+"-"+String(d.getDate()).padStart(2,"0")}
+const EMO={"อาหาร":"🍜","เดินทาง":"🚌","ช้อปปิ้ง":"🛍️","ที่พัก":"🏠","บิล":"🧾","สุขภาพ":"💊","บันเทิง":"🎮","ค่าน้ำ":"💧","ค่าไฟ":"💡","ค่าโทรศัพท์":"📱","ค่าอินเตอร์เน็ต":"🌐","สังสรรค์":"🍻","ซื้อของออนไลน์":"📦","สัตว์เลี้ยง":"🐾","การศึกษา":"📚","ประกันภัย":"🛡️","ออม/ลงทุน":"📈","บริจาค":"🙏","ค่าผ่อนชำระ":"🗓️","ค่าคอมมิชชัน":"🤝","เงินปันผล/ดอกเบี้ย":"🏦","ขายของ":"🏷️","รายได้จากเช่า":"🔑","อื่น ๆ":"✨","เงินเดือน":"💰","ฟรีแลนซ์":"💻","โบนัส":"🎉","ของขวัญ":"🎀","ชำระบัตร":"💳","คืนเงิน":"🔙"};
+const emo=c=>EMO[c]||"🌸";
+const $=id=>document.getElementById(id);
+const fmt=n=>"฿"+n.toLocaleString("th-TH",{minimumFractionDigits:0,maximumFractionDigits:2});
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+function render(){
+  const [y,m]=month.split("-").map(Number);
+  $("mlabel").textContent=new Date(y,m-1,1).toLocaleDateString("th-TH",{month:"long",year:"numeric"});
+  if(filter==="card"?!cards.length:(filter!=="all"&&filter!=="cash"&&!cards.some(c=>String(c.id)===filter)))filter="all";
+  drawFilters();
+  const isCard=filter!=="all"&&filter!=="cash";
+  const list=items.filter(x=>x.date.startsWith(month)&&(filter==="all"||(filter==="cash"?(payOf(x)==="cash"||cardPay(x)):filter==="card"?payOf(x)!=="cash":String(payOf(x))===filter))).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  const tin=list.filter(x=>x.type==="i"&&(isCard||payOf(x)==="cash")).reduce((s,x)=>s+x.amt,0);
+  const tex=list.filter(x=>x.type==="e"||(filter==="cash"&&cardPay(x))).reduce((s,x)=>s+x.amt,0);
+  const bal=isCard?tex-tin:tin-tex;
+  $("ballabel").textContent=isCard?"ยอดบัตรเดือนนี้ (ใช้จ่าย − ชำระ/คืนเงิน)":filter==="cash"?"เงินสดคงเหลือเดือนนี้":"คงเหลือรวมเดือนนี้";
+  $("l1").textContent=isCard?"ชำระ/คืนเงิน":"รายรับ";$("l2").textContent="รายจ่าย";
+  $("bal").textContent=(bal<0?"-":"")+fmt(Math.abs(bal));
+  $("bal").className="bal num "+(!isCard&&bal<0?"exp":"");
+  $("mood").textContent=isCard?"💳":(bal<0?"😭":bal>0?"😋":"🐈‍⬛");
+  $("tin").textContent=fmt(tin);$("tex").textContent=fmt(tex);
+  $("barfill").style.width=(tin+tex?tin/(tin+tex)*100:0)+"%";
+  if(filter==="all"){
+    const ce=list.filter(x=>x.type==="e"&&payOf(x)==="cash").reduce((s,x)=>s+x.amt,0);
+    $("split").textContent="จ่ายด้วยเงินสด "+fmt(ce)+"  |  จ่ายด้วยบัตร "+fmt(tex-ce);
+  }else $("split").textContent=isCard?dueText(cards.find(c=>String(c.id)===filter)):"";
+  if(!list.length){$("days").innerHTML='<div class="empty"><div class="big">🐾</div>ยังไม่มีรายการในเดือนนี้<br>แตะ “บันทึกรายการ” เพื่อเริ่มจด</div>';return}
+  const groups={};list.forEach(x=>(groups[x.date]=groups[x.date]||[]).push(x));
+  $("days").innerHTML=Object.keys(groups).map(d=>{
+    const g=groups[d],net=g.reduce((s,x)=>s+eff(x),0);
+    const [yy,mm,dd]=d.split("-").map(Number);
+    const label=new Date(yy,mm-1,dd).toLocaleDateString("th-TH",{weekday:"short",day:"numeric",month:"short"});
+    return `<div class="day"><span>${label}</span><span class="num">${net<0?"-":""}${fmt(Math.abs(net))}</span></div><div class="list">`+
+    g.map(x=>`<div class="row"><span class="ico ${x.type}">${emo(x.cat)}</span><div class="mid"><div>${esc(x.cat)}</div><small>${esc(payName(payOf(x)))}${x.note?" · "+esc(x.note):""}</small></div>${x.hasImg?'<button class="att" data-att="'+x.id+'" aria-label="ดูรูปที่แนบ">📷</button>':""}${amtHtml(x)}<button class="del${armed===x.id?" arm":""}" data-id="${x.id}">${armed===x.id?"แตะอีกครั้งเพื่อลบ":"ลบ"}</button></div>`).join("")+"</div>";
+  }).join("");
+  loadThumbs();
+}
+function drawFilters(){
+  const k=filter==="all"?"all":filter==="cash"?"cash":"card";
+  $("filters").innerHTML=[["all","ทั้งหมด"],["cash","เงินสด"],["card","💳 บัตรเครดิต"]].map(([id,n])=>`<button data-f="${id}" class="${id===k?"on":""}">${n}</button>`).join("")+'<button class="plus" id="mng">จัดการบัตร</button>';
+  $("fselbox").innerHTML=k==="card"?`<select class="sel" id="fsel" aria-label="เลือกบัตรเครดิต"><option value="card">ทุกบัตร</option>${cards.map(c=>`<option value="${c.id}"${String(c.id)===filter?" selected":""}>${esc(cardLabel(c))}</option>`).join("")}</select>`:"";
+}
+$("filters").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.id==="mng"){openCards();return}
+  if(b.dataset.f==="card"&&!cards.length){openCards();return}
+  filter=b.dataset.f;armed=null;render();
+};
+$("fselbox").onchange=e=>{filter=e.target.value;armed=null;render()};
+function drawPays(){
+  const isCardPay=pay!=="cash";
+  $("pays").innerHTML=`<button data-p="cash" class="${isCardPay?"":"on"}">เงินสด</button><button data-p="card" class="${isCardPay?"on":""}">💳 บัตรเครดิต</button>`;
+  $("paysel").innerHTML=isCardPay?`<select class="sel" id="psel" aria-label="เลือกบัตรเครดิต">${cards.map(c=>`<option value="${c.id}"${String(c.id)===pay?" selected":""}>${esc(cardLabel(c))}</option>`).join("")}<option value="new">+ เพิ่มบัตรใหม่…</option></select>`:"";
+}
+$("pays").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.p==="cash")pay="cash";
+  else{if(!cards.length){openCards();return}pay=String(cards[0].id)}
+  setType(type);
+};
+$("paysel").onchange=e=>{
+  if(e.target.value==="new"){e.target.value=pay;openCards();return}
+  pay=e.target.value;setType(type);
+};
+function drawCards(){
+  $("clist").innerHTML=cards.length?cards.map(c=>`<div class="crow"><div class="mid"><div>💳 ${esc(c.name)}${c.last4?" ••"+esc(c.last4):""}</div><small>${c.due?"ครบกำหนดทุกวันที่ "+c.due+" · "+esc(dueText(c)):"ยังไม่ได้ตั้งวันครบกำหนด"}</small></div><button class="del" data-id="${c.id}">ลบ</button></div>`).join(""):'<div class="empty" style="padding:16px">ยังไม่มีบัตร เพิ่มบัตรใบแรกได้ด้านล่าง</div>';
+}
+function openCards(){$("cerr").textContent="";$("cname").value="";$("cdue").value="";$("clast").value="";drawCards();$("back").classList.add("on");$("csheet").classList.add("on")}
+function closeCards(){$("csheet").classList.remove("on");if(!$("sheet").classList.contains("on"))$("back").classList.remove("on");if($("sheet").classList.contains("on"))drawPays();render()}
+$("clist").onclick=e=>{
+  const b=e.target.closest(".del");if(!b)return;const id=b.dataset.id;
+  if(items.some(x=>String(payOf(x))===id)){$("cerr").textContent="บัตรนี้มีรายการอยู่ ลบรายการก่อนจึงจะลบบัตรได้";return}
+  cards=cards.filter(c=>String(c.id)!==id);if(pay===id)pay="cash";saveCards();drawCards();$("cerr").textContent="";
+};
+$("cadd").onclick=()=>{
+  const n=$("cname").value.trim(),due=$("cdue").value.trim(),last4=$("clast").value.trim();
+  if(!n){$("cerr").textContent="กรอกชื่อบัตร";return}
+  if(due&&!(/^\d{1,2}$/.test(due)&&+due>=1&&+due<=31)){$("cerr").textContent="วันครบกำหนดต้องเป็นเลข 1-31";return}
+  if(last4&&!/^\d{4}$/.test(last4)){$("cerr").textContent="เลขท้ายบัตรต้องเป็นตัวเลข 4 หลัก";return}
+  if(cards.some(c=>c.name===n&&(c.last4||"")===last4)){$("cerr").textContent="มีบัตรนี้อยู่แล้ว";return}
+  const c={id:Date.now(),name:n,due:due?+due:0,last4};cards.push(c);saveCards();
+  if($("sheet").classList.contains("on")){pay=String(c.id);setType(type)}
+  closeCards();
+};
+let dbp=null;
+function idb(){
+  if(dbp)return dbp;
+  dbp=new Promise((res,rej)=>{try{const r=indexedDB.open("moneycat",1);r.onupgradeneeded=()=>r.result.createObjectStore("img");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+  return dbp;
+}
+function idbDo(mode,fn){return idb().then(db=>new Promise((res,rej)=>{const t=db.transaction("img",mode);const r=fn(t.objectStore("img"));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}))}
+const imgPut=(id,d)=>idbDo("readwrite",o=>o.put(d,String(id)));
+const imgGet=id=>idbDo("readonly",o=>o.get(String(id)));
+const imgDel=id=>idbDo("readwrite",o=>o.delete(String(id)));
+const thumbCache={};
+let pendingImg=null;
+function compress(file){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{
+      const r=Math.min(1,1000/Math.max(im.width,im.height));
+      const c=document.createElement("canvas");c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);
+      c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",0.72));
+    };
+    im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("img"))};
+    im.src=url;
+  });
+}
+function drawPv(){
+  $("pv").innerHTML=pendingImg?`<img src="${pendingImg}" alt="รูปที่แนบ"><button type="button" id="pvx" aria-label="เอารูปออก">✕</button>`:"";
+  $("pbtn").textContent=pendingImg?"📷 เปลี่ยนรูป":"📷 แนบรูป";
+}
+$("file").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{pendingImg=await compress(f);$("err").textContent=""}catch(er){$("err").textContent="เปิดรูปนี้ไม่ได้ ลองเลือกรูปอื่น";return}
+  drawPv();
+};
+$("pv").onclick=e=>{if(e.target.id==="pvx"){pendingImg=null;drawPv()}};
+function loadThumbs(){
+  document.querySelectorAll(".att[data-att]").forEach(b=>{
+    const id=b.dataset.att;
+    const apply=d=>{if(d){b.style.backgroundImage='url("'+d+'")';b.textContent=""}};
+    if(thumbCache[id]){apply(thumbCache[id]);return}
+    imgGet(id).then(d=>{if(d){thumbCache[id]=d;apply(d)}}).catch(()=>{});
+  });
+}
+function showImg(id){
+  const open=d=>{$("vimg").src=d;$("viewer").classList.add("on")};
+  if(thumbCache[id]){open(thumbCache[id]);return}
+  imgGet(id).then(d=>{if(d){thumbCache[id]=d;open(d)}}).catch(()=>{});
+}
+$("viewer").onclick=()=>$("viewer").classList.remove("on");
+$("days").addEventListener("click",e=>{const at=e.target.closest(".att");if(at)showImg(at.dataset.att)});
+function shiftMonth(n){const [y,m]=month.split("-").map(Number);month=ym(new Date(y,m-1+n,1));armed=null;render()}
+$("prev").onclick=()=>shiftMonth(-1);$("next").onclick=()=>shiftMonth(1);
+
+$("days").onclick=e=>{
+  const b=e.target.closest(".del");if(!b)return;
+  const id=Number(b.dataset.id);
+  const it=items.find(x=>x.id===id);if(it&&it.hasImg){imgDel(id).catch(()=>{});delete thumbCache[id]}
+  items=items.filter(x=>x.id!==id);armed=null;save();
+  render();
+};
+
+function drawChips(){
+  const k=pay==="cash"?type:(type==="e"?"e":"ci");
+  $("chips").innerHTML=CATS[k].map(c=>`<button class="${c===cat?"on":""}" data-c="${c}">${emo(c)} ${c}</button>`).join("");
+}
+$("chips").onclick=e=>{const b=e.target.closest("button");if(!b)return;cat=b.dataset.c;drawChips()};
+function setType(t){
+  type=t;
+  const k=pay==="cash"?(t==="e"?"e":"i"):(t==="e"?"e":"ci");
+  cat=CATS[k][0];
+  $("tI").textContent=pay==="cash"?"รายรับ":"ชำระ/คืนเงิน";
+  $("tE").classList.toggle("on",t==="e");$("tI").classList.toggle("on",t==="i");
+  drawPays();drawChips();
+  $("hint").textContent=(pay!=="cash"&&type==="i")?"ยอดนี้จะถูกหักออกจากเงินสดด้วย":"";
+}
+$("tE").onclick=()=>setType("e");$("tI").onclick=()=>setType("i");
+
+function openSheet(){
+  pay=(filter==="all"||filter==="cash")?"cash":(filter==="card"?(cards.length?String(cards[0].id):"cash"):filter);type="e";setType("e");$("amount").value="";$("note").value="";pendingImg=null;drawPv();$("err").textContent="";
+  $("date").value=ymd(new Date());
+  $("back").classList.add("on");$("sheet").classList.add("on");
+  setTimeout(()=>$("amount").focus(),250);
+}
+function closeSheet(){$("csheet").classList.remove("on");$("back").classList.remove("on");$("sheet").classList.remove("on");document.activeElement&&document.activeElement.blur();render()}
+$("add").onclick=openSheet;$("back").onclick=closeSheet;
+
+$("save").onclick=async()=>{
+  const amt=parseFloat($("amount").value.replace(/,/g,""));
+  if(!amt||amt<=0){$("err").textContent="กรอกจำนวนเงินมากกว่า 0";return}
+  const date=$("date").value||ymd(new Date());
+  const id=Date.now();let hasImg=false;
+  if(pendingImg){
+    try{await imgPut(id,pendingImg);hasImg=true}
+    catch(er){pendingImg=null;drawPv();$("err").textContent="แนบรูปในเครื่องนี้ไม่ได้ ลองกดบันทึกอีกครั้งโดยไม่แนบรูป";return}
+  }
+  items.push({id,type,pay,amt:Math.round(amt*100)/100,cat,note:$("note").value.trim(),date,hasImg});
+  save();filter=filter==="all"?"all":pay==="cash"?"cash":(filter==="card"?"card":pay);month=date.slice(0,7);armed=null;closeSheet();render();
+};
+$("amount").addEventListener("keydown",e=>{if(e.key==="Enter")$("save").click()});
+render();
+</script>
+</body>
+</html>
